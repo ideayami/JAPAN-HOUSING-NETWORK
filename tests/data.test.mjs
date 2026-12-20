@@ -59,3 +59,69 @@ test('実データ表示UIと出典表示がある', () => {
   assert.match(main, /OpenStreetMap contributors/);
   assert.doesNotMatch(main, /github/i);
 });
+
+test('都道府県別住宅詳細統計の実データがある', () => {
+  const data = load('prefectures-detail');
+  assert.equal(data.rows.length, 47);
+  assert.match(data.meta.source, /住宅・土地統計調査/);
+  assert.match(data.meta.license, /PDL1\.0/);
+  const col = (name) => data.meta.columns.indexOf(name);
+  const tokyo = data.rows.find((row) => row[1] === '東京都');
+  assert.ok(tokyo);
+  assert.ok(tokyo[col('owned')] > 0 && tokyo[col('publicRented')] > 0);
+  assert.ok(tokyo[col('ownedRate')] > 0 && tokyo[col('ownedRate')] < 100);
+  assert.ok(data.rows.every((row) => row[col('built1970before')] !== null));
+});
+
+test('市区町村統計に所有関係等の追加項目がある', () => {
+  const data = load('municipalities');
+  const col = (name) => data.meta.columns.indexOf(name);
+  for (const name of ['owned', 'rented', 'publicRented', 'privateRented', 'nonWooden', 'built1970before', 'elderEquip']) {
+    assert.ok(col(name) >= 0, name);
+  }
+  const sapporo = data.rows.find((row) => row[0] === '01100');
+  assert.equal(sapporo[col('owned')], 478300);
+  assert.equal(sapporo[col('publicRented')], 27800);
+});
+
+test('全国推移の実データがある', () => {
+  const data = load('trends');
+  assert.equal(data.rows.length, 12); // 1968～2023年 5年ごと
+  const last = data.rows[data.rows.length - 1];
+  assert.equal(last[0], 2023);
+  assert.equal(last[1], 65046700);
+  assert.equal(last[3], 9001600);
+  assert.ok(data.startsAnnual.rows.length >= 10);
+  assert.equal(data.startsMonthly.rows.length, 24);
+  assert.ok(data.landTrend.rows.length >= 5);
+  assert.match(data.meta.license, /PDL1\.0/);
+});
+
+test('住宅関連補助金（Jグランツ）の実データがある', () => {
+  const data = load('subsidies');
+  assert.ok(data.rows.length >= 50, `rows=${data.rows.length}`);
+  assert.match(data.meta.source, /Jグランツ/);
+  assert.match(data.meta.note, /保証されたものではありません/);
+  assert.ok(data.rows.some((row) => row[0].includes('住宅') || row[0].includes('空き家')));
+});
+
+test('追加データ表示UIがある', () => {
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /都道府県別 住宅詳細統計/);
+  assert.match(main, /全国 住宅・空き家・着工・住宅地価格の推移/);
+  assert.match(main, /住宅関連 補助金・助成金/);
+  assert.match(main, /Jグランツ/);
+  assert.doesNotMatch(main, /github/i);
+});
+
+test('費用シミュレーターとチェックリストがある', () => {
+  const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  assert.match(main, /住まい費用シミュレーター/);
+  assert.match(main, /住宅ローン審査の通過/);
+  assert.match(main, /元利均等返済/);
+  assert.match(main, /住宅性能・空き家活用チェックリスト/);
+  assert.match(main, /建築時期だけで耐震性を判断せず/);
+  assert.match(main, /#\/calculator/);
+  assert.match(main, /#\/checklist/);
+  assert.doesNotMatch(main, /github/i);
+});
