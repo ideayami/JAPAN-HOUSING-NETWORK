@@ -6,6 +6,12 @@ test('未確認と未取得の表示がある', () => {
   assert.match(main, /未確認/);
   assert.match(main, /未取得/);
 });
+test('カテゴリカードは公式情報で確認済み表示がある', () => {
+  assert.match(main, /公式情報で確認/);
+  assert.match(main, /確認日：2026-12-20/);
+  assert.doesNotMatch(main, /物件情報：未取得（公式ページで確認）/);
+  assert.doesNotMatch(main, /出典・更新日時：未確認/);
+});
 test('公的情報源リンクがある', () => {
   assert.match(main, /mlit\.go\.jp/);
   assert.match(main, /ur-net\.go\.jp/);
