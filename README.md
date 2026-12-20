@@ -5,5 +5,8 @@
 - 都道府県別住宅統計（47件）と市区町村別住宅・空き家統計（1,235地域）: 総務省統計局「令和5年住宅・土地統計調査」等を e-Stat 統計ダッシュボードAPI経由で取得（公共データ利用規約PDL1.0）。
 - 不動産会社一覧（7,802件）: OpenStreetMap（ODbL、© OpenStreetMap contributors）。
 
-データ再取得: `python3 scripts/fetch-data.py`（public/data/*.json を更新）
+- 都道府県別住宅詳細統計（47件）、全国推移（住宅・空き家・着工・住宅地価格）、市区町村統計の所有関係等の追加項目: 同上（PDL1.0）。
+- 住宅関連補助金・助成金: Jグランツ（デジタル庁）補助金情報取得API（出典表記、内容は政府・自治体により保証されません）。
+
+データ再取得: `python3 scripts/fetch-data.py`（public/data/*.json を更新。データセット名を指定すると部分更新）
 ビルド: `npm run build` / テスト: `npm test`
