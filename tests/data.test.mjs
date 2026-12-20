@@ -2,11 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const load = (name) =>
-  JSON.parse(readFileSync(new URL(`../public/data/${name}`, import.meta.url), 'utf8'));
+const load = (stem) => {
+  try {
+    const first = JSON.parse(
+      readFileSync(new URL(`../public/data/${stem}-1.json`, import.meta.url), 'utf8'),
+    );
+    const rows = [...first.rows];
+    for (let i = 2; i <= (first.meta.parts ?? 1); i += 1) {
+      const part = JSON.parse(
+        readFileSync(new URL(`../public/data/${stem}-${i}.json`, import.meta.url), 'utf8'),
+      );
+      rows.push(...part.rows);
+    }
+    return { ...first, rows };
+  } catch {
+    return JSON.parse(readFileSync(new URL(`../public/data/${stem}.json`, import.meta.url), 'utf8'));
+  }
+};
 
 test('市区町村別住宅・空き家統計の実データがある', () => {
-  const data = load('municipalities.json');
+  const data = load('municipalities');
   assert.ok(data.rows.length >= 1000, `rows=${data.rows.length}`);
   assert.match(data.meta.source, /住宅・土地統計調査/);
   assert.match(data.meta.license, /PDL1\.0/);
@@ -18,7 +33,7 @@ test('市区町村別住宅・空き家統計の実データがある', () => {
 });
 
 test('都道府県別住宅統計の実データがある', () => {
-  const data = load('prefectures.json');
+  const data = load('prefectures');
   assert.equal(data.rows.length, 47);
   assert.equal(data.national.total, 65046700);
   assert.equal(data.national.vacant, 9001600);
@@ -29,7 +44,7 @@ test('都道府県別住宅統計の実データがある', () => {
 });
 
 test('不動産会社（OSM）の実データがある', () => {
-  const data = load('estate-agents.json');
+  const data = load('estate-agents');
   assert.ok(data.rows.length >= 5000, `rows=${data.rows.length}`);
   assert.match(data.meta.license, /ODbL/);
   assert.ok(data.rows.some((row) => row[0] && row[7].startsWith('node/')));
