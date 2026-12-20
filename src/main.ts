@@ -4,11 +4,65 @@ const app = document.querySelector<HTMLDivElement>('#app');
 if (!app) throw new Error('#app が見つかりません');
 
 const PREFECTURES = ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
-const RENTALS = ['賃貸マンション','賃貸アパート','一戸建て賃貸','シェアハウス','家具付き住宅','ペット可住宅','高齢者向け賃貸住宅','学生向け住宅','移住者向け住宅'];
-const SALES = ['新築マンション','中古マンション','新築一戸建て','中古一戸建て','土地','分譲住宅','リノベーション住宅','二世帯住宅','平屋住宅'];
-const VACANT = ['空き家バンク登録物件','空き家活用物件','古民家','空き家改修物件','移住者向け空き家','空き家再生プロジェクト'];
-const PUBLIC = ['公営住宅','県営住宅','市営・町営住宅','UR賃貸住宅','災害公営住宅','セーフティネット住宅','高齢者向け住宅','子育て世帯向け住宅'];
-const SUPPORT = ['住宅補助金','リフォーム補助金','耐震改修支援','省エネ住宅支援','移住・定住支援','空き家活用補助','子育て世帯向け住宅支援','高齢者向け住宅支援'];
+interface CategoryItem {
+  name: string;
+  overview: string;
+  confirmed: string;
+  sourceName: string;
+  sourceUrl: string;
+  unconfirmed: string;
+}
+const CHECKED = '確認日：2026-12-20／確認状態：公式情報で確認';
+const RENTALS: CategoryItem[] = [
+  { name: '賃貸マンション', overview: '共同住宅の住戸を借りて住む形態。統計上の「共同住宅」は一棟に二つ以上の住宅があり廊下・階段などを共用するもの等を指します。', confirmed: '契約前に更新時費用、退去時の原状回復範囲、解約申入れ時期・条件を確認するよう国土交通省が案内しています。', sourceName: '国土交通省「民間賃貸住宅」／e-Stat「H 居住」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000016.html', unconfirmed: '個別物件の家賃・空室・管理費は転載せず未確認（募集元の公式掲載で確認）。' },
+  { name: '賃貸アパート', overview: '共同住宅や長屋建の住戸を借りる形態で、「アパート」と「マンション」の法令上の統一区分はありません。建て方・構造・設備で比べます。', confirmed: '統計では一戸建・長屋建・共同住宅に区分され、長屋建は各住宅が別々に外部への出入口を持つものと定義されています。', sourceName: 'e-Stat「H 居住」（住宅・土地統計調査の定義）', sourceUrl: 'https://www.e-stat.go.jp/node/1181', unconfirmed: '個別物件の家賃・空室・構造の詳細は未確認（募集元の公式掲載と契約書で確認）。' },
+  { name: '一戸建て賃貸', overview: '一つの建物が一住宅である一戸建を借りる形態。庭や駐車場の有無、修繕負担の範囲が住戸ごとに異なります。', confirmed: '国土交通省は個人住宅の賃貸流通やDIY型賃貸借に関する調査・検討資料を公表しています。', sourceName: '国土交通省「民間賃貸住宅」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000016.html', unconfirmed: '個別物件の家賃・修繕負担・原状回復条件は未確認（契約書で確認）。' },
+  { name: 'シェアハウス', overview: 'リビング・台所・浴室・トイレ等を他の入居者と共用する共同居住型賃貸住宅。生活ルールが設けられることが多い形態です。', confirmed: '国土交通省のガイドブックは運営管理の各段階の手続き・留意点と、敷金・礼金や保証人の扱いが事業者・物件ごとに異なることを示しています。', sourceName: '国土交通省「シェアハウス ガイドブック」', sourceUrl: 'https://www.mlit.go.jp/common/001207549.pdf', unconfirmed: '個別物件の家賃・共益費・入居条件は未確認（運営者の公式案内で確認）。' },
+  { name: '家具付き住宅', overview: '家具・家電を備えて貸す形態で、公式な統一区分ではありません。付属品の範囲と故障時の負担は契約条件で決まります。', confirmed: '国土交通省は契約書への署名前に、入居・更新時の費用や退去時の原状回復範囲を理解するまで確認するよう案内しています。', sourceName: '国土交通省「民間賃貸住宅」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000016.html', unconfirmed: '付属家具・家電の一覧と修理負担は物件ごとに異なり未確認（契約書・設備表で確認）。' },
+  { name: 'ペット可住宅', overview: 'ペット飼育が契約や管理規約で認められた住宅。種類・頭数・大きさの条件は物件ごとに異なります。', confirmed: '環境省は集合住宅を含む住宅密集地での犬猫の適正飼養ガイドラインを作成し、近隣と調和した居住環境の配慮事項を示しています。', sourceName: '環境省「住宅密集地における犬猫の適正飼養ガイドラインの策定について」', sourceUrl: 'https://www.env.go.jp/press/12244.html', unconfirmed: '個別物件で飼える動物の条件は未確認（賃貸借契約・管理規約で確認）。' },
+  { name: '高齢者向け賃貸住宅', overview: '高齢者の入居を想定した賃貸住宅。代表例のサービス付き高齢者向け住宅は、バリアフリー化と生活支援の基準を満たし都道府県等に登録された住宅です。', confirmed: '登録基準には原則25㎡以上の床面積、バリアフリー構造、状況把握・生活相談サービスが含まれ、入居者は60歳以上または要支援・要介護認定者等です。', sourceName: '国土交通省「サービス付き高齢者向け住宅の登録制度の概要」', sourceUrl: 'https://koreisha.mlit.go.jp/service/dl/5-1_R07_service_point.pdf', unconfirmed: '個別住宅の家賃・サービス料・空室は未確認（事業者の公式情報で確認）。' },
+  { name: '学生向け住宅', overview: '学生の入居を想定した賃貸住宅や学生寮。全国統一の制度区分ではなく、大学・学校や事業者ごとに条件が異なります。', confirmed: '日本学生支援機構の留学生寮では、対象学生・居室設備・寮費等が施設ごとに公式に案内されています。シェアハウス入居者には学生も多いと国土交通省資料にあります。', sourceName: '日本学生支援機構「留学生寮」', sourceUrl: 'https://www.jasso.go.jp/ryugaku/jlec/tjlec/life/dormitory.html', unconfirmed: '個別の学生向け物件の家賃・入居資格は未確認（大学・事業者の公式案内で確認）。' },
+  { name: '移住者向け住宅', overview: '移住・定住を目的に自治体等が案内する住宅。空き家バンクや移住支援と組み合わされることがあります。', confirmed: '空き家バンクは空き家の売却・賃貸を希望する所有者の情報を、定住等を目的とする利用希望者に紹介する仕組みとして自治体要綱例に示されています。', sourceName: '国土交通省「『農地付き空き家』の手引き」', sourceUrl: 'https://www.mlit.go.jp/totikensangyo/content/001765865.pdf', unconfirmed: '自治体ごとの対象者・家賃・補助条件は未確認（移住先自治体の公式ページで確認）。' },
+];
+const SALES: CategoryItem[] = [
+  { name: '新築マンション', overview: '新しく建てられた共同住宅の住戸を購入する形態。管理費・修繕積立金と長期修繕計画の確認が重要です。', confirmed: '国土交通省の長期修繕計画作成ガイドラインは、計画作成と修繕積立金設定の基本的な考え方を示しています。', sourceName: '国土交通省「長期修繕計画作成ガイドライン・同コメント」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/content/001747008.pdf', unconfirmed: '個別物件の販売価格・管理費・販売状況は未確認（売主の公式掲載で確認）。' },
+  { name: '中古マンション', overview: '既存の共同住宅の住戸を購入する形態。建物の状態、管理状況、修繕履歴の確認が重要です。', confirmed: '安心Ｒ住宅は、耐震性がありインスペクションが行われ、リフォーム等の情報提供が行われる既存住宅を指します。', sourceName: '国土交通省「安心Ｒ住宅」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk2_000038.html', unconfirmed: '個別物件の価格・耐震性・管理状況は未確認（調査報告書等で確認し推測しません）。' },
+  { name: '新築一戸建て', overview: '新しく建てられた一戸建を購入・建築する形態。住宅性能は評価書がある場合に第三者機関の評価で確認できます。', confirmed: '住宅性能表示制度は、国の共通ルールに基づき登録住宅性能評価機関が性能を等級などで評価し評価書を交付する制度です。', sourceName: '国土交通省「住宅の品質確保の促進等に関する法律」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk4_000016.html', unconfirmed: '個別物件の価格・性能等級は未確認（評価書・売主の公式掲載で確認）。' },
+  { name: '中古一戸建て', overview: '既存の一戸建を購入する形態。劣化・雨漏り等のインスペクションや点検記録の有無が判断材料になります。', confirmed: 'インスペクションは目視や計測等により基礎・外壁等のひび割れや雨漏り等の劣化・不具合を調べることです。', sourceName: '国土交通省「安心Ｒ住宅」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk2_000038.html', unconfirmed: '個別物件の価格・耐震性・劣化状況は未確認（専門家調査で確認し推測しません）。' },
+  { name: '土地', overview: '住宅用地等の土地を購入する形態。地価の目安は地価公示・都道府県地価調査、取引の参考は取引価格情報で確認できます。', confirmed: '不動産取引価格情報は取引当事者へのアンケートをもとに蓄積され、所在地（町・大字レベル）・取引時期・価格等が提供されています。', sourceName: '国土交通省「不動産取引価格情報提供制度」', sourceUrl: 'https://www.mlit.go.jp/totikensangyo/totikensangyo_tk5_000069.html', unconfirmed: '個別土地の販売価格・建築可否は未確認（売主・自治体の公式情報で確認）。' },
+  { name: '分譲住宅', overview: '販売を目的に建てられた住宅で、分譲マンションと分譲一戸建てを含みます。着工統計でも利用関係の一つとして集計されます。', confirmed: '新設住宅着工は持家・貸家・分譲住宅・給与住宅の利用関係別に公表されています。', sourceName: '国土交通省「国土交通月例経済」', sourceUrl: 'https://www.mlit.go.jp/toukeijouhou/getsurei/r07/05/overview.pdf', unconfirmed: '個別物件の販売価格・販売状況は未確認（売主の公式掲載で確認）。' },
+  { name: 'リノベーション住宅', overview: '既存住宅を改修して性能や間取りを更新した住宅。安心Ｒ住宅の「Ｒ」にはリノベーション（改修）の意味が含まれます。', confirmed: '安心Ｒ住宅ではリフォーム実施済み又はリフォーム提案が付いていること、点検記録等の保管状況の情報提供が要件に含まれます。', sourceName: '国土交通省「安心Ｒ住宅」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk2_000038.html', unconfirmed: '個別物件の改修範囲・価格・耐震性は未確認（工事記録・調査報告書で確認）。' },
+  { name: '二世帯住宅', overview: '親世帯と子世帯等が同居・近居しやすいよう配慮した住宅。公式統計の建て方区分ではなく、間取り・設備の工夫による分類です。', confirmed: '国の改修支援では三世代同居対応の改修が性能向上型の対象の一つとして示されています。', sourceName: '国土交通省「住宅・建築物省エネ等改修推進事業」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/shienjigyo_r7-04.html', unconfirmed: '個別物件の価格・世帯分離の程度は未確認（売主の公式掲載・図面で確認）。' },
+  { name: '平屋住宅', overview: '地上1階建ての住宅。公式統計では階数ではなく一戸建・長屋建・共同住宅の建て方で区分されます。', confirmed: '一戸建は一つの建物が一住宅であるものと定義され、本サイトの都道府県・市区町村統計でも建て方別に集計しています。', sourceName: 'e-Stat「H 居住」（住宅・土地統計調査の定義）', sourceUrl: 'https://www.e-stat.go.jp/node/1181', unconfirmed: '個別物件の価格・敷地条件は未確認（売主の公式掲載で確認）。' },
+];
+const VACANT: CategoryItem[] = [
+  { name: '空き家バンク登録物件', overview: '自治体の空き家バンクに登録され、売却・賃貸希望の情報が利用希望者に紹介される物件です。', confirmed: '空き家バンクは情報のマッチングにより流通を促進し、空き家の解消と不動産ストックの活用に寄与する仕組みと説明されています。', sourceName: '国土交通省「『農地付き空き家』の手引き」', sourceUrl: 'https://www.mlit.go.jp/totikensangyo/content/001765865.pdf', unconfirmed: '個別物件の価格・状態・登録状況は未確認（自治体の公式掲載で確認し転載しません）。' },
+  { name: '空き家活用物件', overview: '空き家を賃貸住宅、シェアハウス、地域拠点等に活用する取り組みの対象物件です。', confirmed: '国土交通省は空き家をシェアハウスに活用する際の運営管理の手続き・留意点をガイドブックで示しています。', sourceName: '国土交通省「シェアハウス ガイドブック」', sourceUrl: 'https://www.mlit.go.jp/common/001207549.pdf', unconfirmed: '個別物件の活用条件・改修費は未確認（所有者・自治体の公式案内で確認）。' },
+  { name: '古民家', overview: '伝統的な工法・意匠を残す民家。歴史的集落・町並みでは伝統的建造物群保存地区制度で保存・活用が進められています。', confirmed: '伝建制度は歴史的な集落・町並みを市町村が保存地区として定め、国が価値の高い地区を選定して支援する制度です。', sourceName: '政府広報オンライン「暮らしに息づく”まちなみ遺産” 伝建制度50年」', sourceUrl: 'https://www.gov-online.go.jp/article/202507/radio-3048.html', unconfirmed: '個別建物の築年・耐震性・価格は未確認（専門家調査と公式掲載で確認）。' },
+  { name: '空き家改修物件', overview: '空き家を改修して住まい等に使う物件。省エネ改修では改修後に耐震性が確保されることが求められる支援もあります。', confirmed: '住宅・建築物省エネ等改修推進事業は既存住宅の省エネ診断・設計・改修費用を支援対象としています。', sourceName: '国土交通省「住宅・建築物省エネ等改修推進事業」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/shienjigyo_r7-04.html', unconfirmed: '個別物件の改修範囲・費用・補助可否は未確認（自治体・事業の公式要領で確認）。' },
+  { name: '移住者向け空き家', overview: '移住・定住希望者向けに自治体が紹介する空き家。農地付き空き家は田園回帰等の移住促進の文脈で手引きが作られています。', confirmed: '手引きは空き家バンクの設置・運営、農地付き空き家の提供から取得の流れ、市町村・農業委員会等の役割を示しています。', sourceName: '国土交通省「『農地付き空き家』の手引き」', sourceUrl: 'https://www.mlit.go.jp/totikensangyo/content/001765865.pdf', unconfirmed: '自治体ごとの移住条件・価格・農地取得条件は未確認（移住先自治体の公式ページで確認）。' },
+  { name: '空き家再生プロジェクト', overview: '空き家の活用・改修・除却等を地域で進める取り組み。市町村の空家等対策計画に基づく活用・除却の取り組みが支援対象として示されています。', confirmed: '国土交通省の施策一覧には空き家対策総合支援事業や全国版空き家・空き地バンクが掲載されています。', sourceName: '国土交通省「二地域居住等関連施策一覧」', sourceUrl: 'https://www.mlit.go.jp/2chiiki/files/nichiikisesaku_r6240501.pdf', unconfirmed: '個別プロジェクトの募集状況・参加条件は未確認（実施自治体・団体の公式案内で確認）。' },
+];
+const PUBLIC: CategoryItem[] = [
+  { name: '公営住宅', overview: '公営住宅法に基づき、住宅に困窮する低額所得者等へ国と地方公共団体が協力して低廉な家賃で供給する住宅です。', confirmed: '供給・管理の主体は地方公共団体で、災害公営住宅については被災者が対象に含まれます。', sourceName: '国土交通省「住宅セーフティネット法等の一部を改正する法律等について」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/content/001969956.pdf', unconfirmed: '募集時期・入居資格・家賃は自治体ごとに異なり未確認（各自治体の公式募集で確認）。' },
+  { name: '県営住宅', overview: '都道府県が供給・管理する公営住宅。申込資格や募集方法は都道府県の条例・募集案内で決まります。', confirmed: '公営住宅の供給・管理主体は地方公共団体とされ、都道府県営もその一形態です。', sourceName: '国土交通省「住宅セーフティネット法等の一部を改正する法律等について」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/content/001969956.pdf', unconfirmed: '各都道府県の募集・資格・家賃は未確認（都道府県の公式募集で確認）。' },
+  { name: '市営・町営住宅', overview: '市区町村が供給・管理する公営住宅。地域の住宅事情に応じて募集が行われます。', confirmed: '公営住宅は地方公共団体が建設（買取り・借上げを含む）し管理する住宅として説明されています。', sourceName: 'こども家庭庁掲載資料「国土交通省提出資料（住宅セーフティネット制度）」', sourceUrl: 'https://www.cfa.go.jp/assets/contents/node/basic_page/field_ref_resources/2b4de6e9-9653-4be7-8dba-731edeb5437d/1a782b77/20260114_councils_shingika_ihinkon_hitorioya_2b4de6e9_04.pdf', unconfirmed: '各市区町村の募集・資格・家賃は未確認（市区町村の公式募集で確認）。' },
+  { name: 'UR賃貸住宅', overview: '独立行政法人都市再生機構（UR都市機構）が管理する賃貸住宅で、全国に約70万戸あります。', confirmed: 'UR公式案内では礼金・仲介手数料・更新料・保証人が不要で、入居時の費用は敷金（家賃2か月分）と日割り家賃・共益費とされています。', sourceName: 'UR賃貸住宅「礼金とは？」', sourceUrl: 'https://www.ur-net.go.jp/chintai/college/202401/000744.html', unconfirmed: '個別団地の家賃・空室・申込資格の詳細は未確認（UR公式ページで確認し転載しません）。' },
+  { name: '災害公営住宅', overview: '災害で住まいを失った被災者の恒久的な住まいとして整備される公営住宅です。', confirmed: '令和6年能登半島地震では石川県・富山県内の10市町で計約3,000戸の災害公営住宅の整備が進められていると公表されています。', sourceName: '国土交通省「令和６年能登半島地震による被災者の住まいの確保」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000149.html', unconfirmed: '入居対象・募集時期は災害・自治体ごとに異なり未確認（各自治体の公式案内で確認）。' },
+  { name: 'セーフティネット住宅', overview: '住宅確保要配慮者の入居を拒まない賃貸住宅として都道府県・政令市・中核市に登録された住宅です。', confirmed: '制度は登録制度、登録住宅の改修・入居への経済的支援、マッチング・入居支援の3つで構成されます。対象には低額所得者、被災者、高齢者、障害者、子育て世帯等が含まれます。', sourceName: '国土交通省「住宅セーフティネット制度Ｑ＆Ａ」', sourceUrl: 'https://www.mlit.go.jp/common/001207615.pdf', unconfirmed: '個別登録住宅の家賃・空室は未確認（セーフティネット住宅情報提供システムで確認）。' },
+  { name: '高齢者向け住宅', overview: '高齢者が安心して暮らせるよう配慮された住宅。サービス付き高齢者向け住宅は登録制度で基準と情報開示が定められています。', confirmed: '料金やサービス内容などの情報が事業者から開示され、必須サービスとして状況把握・生活相談が求められます。', sourceName: '国土交通省「サービス付き高齢者向け住宅の登録制度の概要」', sourceUrl: 'https://koreisha.mlit.go.jp/service/dl/5-1_R07_service_point.pdf', unconfirmed: '個別住宅の費用・サービス内容・空室は未確認（事業者の公式情報で確認）。' },
+  { name: '子育て世帯向け住宅', overview: '子どもの安全・安心や親同士の交流に配慮した共同住宅等。国の支援事業では転落防止・防犯設備や交流施設の設置が対象です。', confirmed: '子育て支援型共同住宅推進事業は賃貸住宅及び分譲マンションを対象に、新築・改修の取り組みを支援しています。', sourceName: '国土交通省「子育て支援型共同住宅推進事業について」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000127.html', unconfirmed: '個別住宅の家賃・入居条件は未確認（募集元の公式掲載で確認）。' },
+];
+const SUPPORT: CategoryItem[] = [
+  { name: '住宅補助金', overview: '住宅の新築・改修・入居等を支援する補助制度の総称。制度ごとに目的・対象者・受付期間が異なります。', confirmed: 'Jグランツは府省庁・自治体の運営する補助金・助成金をキーワードや条件、テーマから検索できる国のサービスです。', sourceName: 'デジタル庁「Jグランツ」', sourceUrl: 'https://services.digital.go.jp/jgrants', unconfirmed: '利用できる補助金の有無・金額は世帯と工事内容で異なり未確認（公募要領で確認し受給を保証しません）。' },
+  { name: 'リフォーム補助金', overview: '既存住宅の改修を支援する補助。省エネ改修や性能向上改修など、工事内容ごとに制度が分かれます。', confirmed: '性能向上型ではインスペクション実施と維持保全計画・履歴の作成、工事後の劣化対策・省エネ性・耐震性の確保等が要件です。', sourceName: '国土交通省「住宅・建築物省エネ等改修推進事業」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/shienjigyo_r7-04.html', unconfirmed: '対象工事・補助額・受付状況は年度と自治体で異なり未確認（公式要領で確認）。' },
+  { name: '耐震改修支援', overview: '住宅の耐震診断と、診断結果に基づく耐震改修・建替えへの支援です。', confirmed: '国土交通省はまず耐震診断で耐震性を把握し、不十分な場合は耐震改修や建替えを検討するよう案内し、国と地方公共団体の支援制度活用を促しています。', sourceName: '国土交通省「住宅・建築物の耐震化について」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_fr_000043.html', unconfirmed: '個別住宅の耐震性と補助可否は未確認（専門家診断と自治体窓口で確認し推測しません）。' },
+  { name: '省エネ住宅支援', overview: '住宅の断熱・設備効率化等の省エネ改修や、省エネ基準への適合を支援する制度です。', confirmed: '省エネ型（住宅）では省エネ診断・設計・改修費用が支援対象で、改修後に耐震性が確保されることが必要です。', sourceName: '国土交通省「住宅・建築物省エネ等改修推進事業」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/shienjigyo_r7-04.html', unconfirmed: '補助額・受付期間・対象住宅は年度で異なり未確認（公式要領で確認）。' },
+  { name: '移住・定住支援', overview: '都市部から地方への移住・定住を後押しする自治体等の支援。住まい、仕事、交流の施策が組み合わされます。', confirmed: '地域おこし協力隊は都市地域から条件不利地域へ住民票を移した者を地方公共団体が委嘱し、地域協力活動を通じて定住・定着を図る取り組みです。', sourceName: '総務省「これまでの総務省の取組について」', sourceUrl: 'https://www.soumu.go.jp/main_content/000451799.pdf', unconfirmed: '移住先ごとの住宅支援・補助条件は未確認（自治体の公式ページで確認）。' },
+  { name: '空き家活用補助', overview: '空き家の活用・改修・除却等への支援。市町村の空家等対策計画に基づく取り組みが対象として示されています。', confirmed: '国土交通省の施策一覧には空き家対策総合支援事業が掲載され、活用・除却に係る取り組みが示されています。', sourceName: '国土交通省「二地域居住等関連施策一覧」', sourceUrl: 'https://www.mlit.go.jp/2chiiki/files/nichiikisesaku_r6240501.pdf', unconfirmed: '自治体ごとの補助額・対象工事・受付は未確認（自治体の公式要領で確認）。' },
+  { name: '子育て世帯向け住宅支援', overview: '子育て世帯の安全・安心な住まいづくりへの支援。共同住宅の事故防止・防犯設備や交流施設の設置が対象です。', confirmed: '令和8年度事業の申請期間は賃貸建設型・賃貸改修型・分譲改修型が令和9年2月26日までと公表されています（予算状況で変更の場合あり）。', sourceName: '国土交通省「子育て支援型共同住宅推進事業について」', sourceUrl: 'https://www.mlit.go.jp/jutakukentiku/house/jutakukentiku_house_tk3_000127.html', unconfirmed: '申請可否・補助額は事業要件で異なり未確認（事務局の公式要領で確認）。' },
+  { name: '高齢者向け住宅支援', overview: '高齢者向け住宅の供給やバリアフリー化、生活支援サービス付き住宅の整備への支援です。', confirmed: 'サービス付き高齢者向け住宅の供給促進のため、建設・改修費に対して国が事業者等へ直接補助する整備事業が示されています。', sourceName: '国土交通省「サービス付き高齢者向け住宅の登録制度の概要」', sourceUrl: 'https://koreisha.mlit.go.jp/service/dl/5-1_R07_service_point.pdf', unconfirmed: '現在の募集・補助条件と個別住宅の費用は未確認（公式要領と事業者情報で確認）。' },
+];
 
 const SOURCES = [
   { name: '総務省統計局 住宅・土地統計調査', url: 'https://www.stat.go.jp/data/jyutaku/', note: '住宅数・空き家数・家賃などの公式統計（公共データ利用規約PDL1.0）' },
@@ -568,7 +622,7 @@ function renderAgents(): void {
 function categorySearch(
   title: string,
   lead: string,
-  items: string[],
+  items: CategoryItem[],
   placeholder: string,
   dataLink?: [string, string],
 ): void {
@@ -589,10 +643,19 @@ function categorySearch(
   const draw = () => {
     list.replaceChildren();
     const q = search.value.trim();
-    for (const item of items.filter((i) => !q || i.includes(q))) {
+    for (const item of items.filter((i) => !q || `${i.name}${i.overview}${i.confirmed}`.includes(q))) {
       const card = el('article', 'card');
-      card.append(el('h3', '', item), el('p', '', '物件情報：未取得（公式ページで確認）'),
-        el('p', 'meta', '出典・更新日時：未確認。家賃や販売価格を推測で補完しません。'));
+      const link = el('a', 'button secondary', '公式ページを開く');
+      link.href = item.sourceUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      card.append(
+        el('h3', '', item.name),
+        el('p', '', `概要：${item.overview}`),
+        el('p', '', `確認した内容：${item.confirmed}`),
+        el('p', 'meta', `出典：${item.sourceName}（${item.sourceUrl}）`),
+        el('p', 'meta', CHECKED),
+        el('p', 'meta', `未確認として残す項目：${item.unconfirmed}`),
+        link,
+      );
       list.append(card);
     }
     if (!list.children.length) list.append(el('p', '', '該当する項目がありません。'));
