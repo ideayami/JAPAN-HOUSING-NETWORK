@@ -887,13 +887,25 @@ function renderSubsidies(): void {
             limit !== null && limit > 0 ? fmt(limit, '円') : '未確認（未登録）',
             str(row, 3) || '未確認',
             str(row, 4) || '未確認',
+            (() => { const end = str(row, 4); if (!end) return '未確認'; const days = Math.round((Date.parse(end) - Date.parse(today)) / 86400000); return days < 0 ? '受付終了' : days === 0 ? '本日締切' : `あと${days}日`; })(),
             str(row, 5) || '未確認',
             str(row, 6) || '未確認',
           ];
         });
+        const openCount = data.rows.filter((row) => { const a = str(row, 3); const b = str(row, 4); return a && b && a <= today && today <= b; }).length;
+        const csvBtn = el('button', 'button secondary', '絞り込み結果を出典付きCSVで保存');
+        csvBtn.type = 'button';
+        csvBtn.addEventListener('click', () => {
+          const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+          const lines = [['制度名', '対象地域', '上限額', '受付開始日', '受付終了日', '実施機関', '制度コード', '出典', '取得日'].join(',')];
+          for (const row of rows) lines.push([str(row, 0), str(row, 1), String(num(row, 2) ?? ''), str(row, 3), str(row, 4), str(row, 5), str(row, 6), data.meta.source, data.meta.fetched].map(esc).join(','));
+          const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv' }));
+          const a = document.createElement('a'); a.href = url; a.download = 'housing-subsidies.csv'; a.click(); URL.revokeObjectURL(url);
+        });
         const children: HTMLElement[] = [
-          el('p', 'meta', `全${data.rows.length.toLocaleString('ja-JP')}件中 ${rows.length.toLocaleString('ja-JP')}件が該当し、${visible.length.toLocaleString('ja-JP')}件を表示中。受付状況は登録された期間と表示日から判定したもので、実際の受付可否は公式公募要領で確認してください。`),
-          makeTable(['制度名', '対象地域', '上限額', '受付開始日', '受付終了日', '実施機関', '制度コード'], tableRows),
+          el('p', 'meta', `全${data.rows.length.toLocaleString('ja-JP')}件中 ${rows.length.toLocaleString('ja-JP')}件が該当し、${visible.length.toLocaleString('ja-JP')}件を表示中（表示日時点で受付期間内は全${openCount.toLocaleString('ja-JP')}件）。受付状況と「締切まで」は登録された期間と表示日から判定したもので、実際の受付可否は公式公募要領で確認してください。`),
+          csvBtn,
+          makeTable(['制度名', '対象地域', '上限額', '受付開始日', '受付終了日', '締切まで', '実施機関', '制度コード'], tableRows),
         ];
         if (rows.length > shown) {
           const more = el('button', 'button secondary', `さらに表示（残り${(rows.length - shown).toLocaleString('ja-JP')}件）`);

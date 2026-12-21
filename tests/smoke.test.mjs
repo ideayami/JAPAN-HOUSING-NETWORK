@@ -19,3 +19,7 @@ test('公的情報源リンクがある', () => {
 test('公開サイトにGit情報がない', () => {
   assert.doesNotMatch(main, /github/i);
 });
+test('補助金の締切表示とCSV保存がある', () => {
+  assert.match(main, /締切まで/);
+  assert.match(main, /絞り込み結果を出典付きCSVで保存/);
+});

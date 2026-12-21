@@ -453,7 +453,7 @@ def build_trends() -> dict:
 def build_subsidies() -> dict:
     """JグランツAPIから住宅関連キーワードの補助金・助成金を取得する。"""
     from datetime import datetime, timedelta, timezone
-    keywords = ["住宅", "空き家", "リフォーム", "耐震", "移住", "家賃", "定住", "住宅改修"]
+    keywords = ["住宅", "空き家", "リフォーム", "耐震", "移住", "家賃", "定住", "住宅改修", "断熱", "マンション", "住まい"]
     seen = {}
     for kw in keywords:
         params = urllib.parse.urlencode(
@@ -475,7 +475,7 @@ def build_subsidies() -> dict:
             return ""
 
     terms = ["住宅", "空き家", "空家", "リフォーム", "耐震", "移住", "家賃", "定住",
-             "住まい", "賃貸", "マンション", "戸建", "改修", "省エネ", "住居"]
+             "住まい", "賃貸", "マンション", "戸建", "改修", "省エネ", "住居", "断熱"]
     records = [r for r in seen.values() if any(t in (r.get("title") or "") for t in terms)]
     print("jgrants filtered", len(seen), "->", len(records))
     rows = [[
