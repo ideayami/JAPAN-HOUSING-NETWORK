@@ -241,6 +241,7 @@ app.innerHTML = `
         <a href="#/public">公営住宅</a>
         <a href="#/support">支援制度</a>
         <a href="#/regions">地域別</a>
+        <a href="#/compare">都道府県比較</a>
         <a href="#/calculator">費用試算</a>
         <a href="#/checklist">性能・空き家チェック</a>
         <a href="#/bookmarks">お気に入り</a>
@@ -326,6 +327,7 @@ function renderHome(): void {
     ['公営住宅検索', '公営・UR・セーフティネット住宅', '#/public'],
     ['住宅支援制度検索', '補助金・支援制度の案内', '#/support'],
     ['地域別住宅情報', '47都道府県の住宅情報', '#/regions'],
+    ['都道府県比較', '2つの都道府県の住宅数・空き家率・家賃・持ち家比率などを並べて比較（差は加工値）', '#/compare'],
     ['住まい費用シミュレーター', '賃貸と購入の初期費用・月額・期間総額を、入力した前提で概算比較', '#/calculator'],
     ['住宅性能・空き家活用チェックリスト', '性能評価・耐震診断・空き家活用の確認項目を公式情報への案内付きで整理', '#/checklist'],
     ['お気に入り住宅', '候補を保存（このブラウザ内）', '#/bookmarks'],
@@ -550,8 +552,25 @@ function renderMunicipalities(params: URLSearchParams): void {
             fmt(num(row, col('autoLock')), '世帯'),
           ];
         });
+        const csvBtn = el('button', 'button secondary', '絞り込み結果を出典付きCSVで保存');
+        csvBtn.type = 'button';
+        csvBtn.addEventListener('click', () => {
+          const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+          const headers = ['地域コード', '都道府県', '市区町村', '住宅数', '空き家数', '空き家率（2023年、%）', '空き家率2018年（%）', '居住世帯あり', '一戸建', '長屋建', '共同住宅', '木造住宅', '1住宅当たり延べ面積（㎡）', '1畳当たり家賃（円）', '持ち家', '借家', '公営の借家', 'UR・公社の借家', '民営借家', '給与住宅', '非木造住宅', '1970年以前建築', '1971～1980年建築', '高齢者等用設備のある住宅', 'オートロック式共同住宅に住む主世帯', '出典', '対象期間', '取得日', '利用条件'];
+          const keys = ['total', 'vacant', 'vacantRate', 'vacantRate2018', 'occupied', 'detached', 'rowhouse', 'apartment', 'wooden', 'floorArea', 'rentTatami', 'owned', 'rented', 'publicRented', 'urRented', 'privateRented', 'companyHousing', 'nonWooden', 'built1970before', 'built1971_80', 'elderEquip', 'autoLock'];
+          const lines = [headers.join(',')];
+          for (const row of rows) {
+            const values = [str(row, 0), PREFECTURES[num(row, 2) ?? -1] ?? '未確認', str(row, 1),
+              ...keys.map((key) => { const v = num(row, col(key)); return v === null ? '' : String(v); }),
+              data.meta.source, data.meta.period, data.meta.fetched, data.meta.license];
+            lines.push(values.map(esc).join(','));
+          }
+          const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv' }));
+          const a = document.createElement('a'); a.href = url; a.download = 'housing-municipalities.csv'; a.click(); URL.revokeObjectURL(url);
+        });
         const children: HTMLElement[] = [
-          el('p', 'meta', `全${data.rows.length.toLocaleString('ja-JP')}地域中 ${rows.length.toLocaleString('ja-JP')}地域が該当し、${visible.length.toLocaleString('ja-JP')}地域を表示中。空き家率の差と共同住宅の割合は公表値から本サイトが計算した加工値です。`),
+          el('p', 'meta', `全${data.rows.length.toLocaleString('ja-JP')}地域中 ${rows.length.toLocaleString('ja-JP')}地域が該当し、${visible.length.toLocaleString('ja-JP')}地域を表示中。空き家率の差と共同住宅の割合は公表値から本サイトが計算した加工値です。CSVには絞り込み結果の全件と出典・対象期間・取得日・利用条件を含み、未公表の項目は空欄にします。`),
+          csvBtn,
           makeTable(
             ['地域', '住宅数', '空き家数', '空き家率（2023年）', '空き家率2018年（差）', '居住世帯あり',
              '一戸建', '長屋建', '共同住宅（居住世帯ありに占める割合）', '木造住宅', '1住宅当たり延べ面積', '1畳当たり家賃',
@@ -1141,6 +1160,101 @@ function renderChecklist(): void {
   updateProgress();
 }
 
+// 都道府県比較: 既存の公式統計2データセットを並べ、差は加工値として明示する
+function renderCompare(params: URLSearchParams): void {
+  const page = el('section', '');
+  page.append(
+    el('h1', '', '都道府県比較（住宅統計）'),
+    el('p', 'lead', '2つの都道府県の住宅数・空き家率・家賃・住宅地価格・持ち家比率などを、公式統計の実データで並べて比べられます。「差」は公表値から本サイトが計算した加工値です。家賃は現在の募集家賃ではなく2023年調査時点の平均で、住みやすさや安全性を単一の数値で断定しません。'),
+  );
+  const options = PREFECTURES.map((p): [string, string] => [p, p]);
+  const selectA = selectInput('比較する都道府県A', options);
+  const selectB = selectInput('比較する都道府県B', options);
+  selectA.value = PREFECTURES.includes(params.get('a') ?? '') ? (params.get('a') as string) : '東京都';
+  selectB.value = PREFECTURES.includes(params.get('b') ?? '') ? (params.get('b') as string) : '大阪府';
+  const swap = el('button', 'button secondary', 'AとBを入れ替える');
+  swap.type = 'button';
+  const controls = el('div', 'controls');
+  controls.append(selectA, selectB, swap);
+  const body = el('div', '');
+  body.append(loadingBox());
+  page.append(controls, body);
+  root.replaceChildren(page);
+
+  void Promise.all([loadDataset('prefectures'), loadDataset('prefectures-detail')])
+    .then(([pref, detail]) => {
+      const metrics: Array<[string, Dataset, string, string, number]> = [
+        ['住宅数（2023年）', pref, 'total', '戸', 0],
+        ['空き家数（2023年）', pref, 'vacant', '戸', 0],
+        ['空き家率（2023年）', pref, 'vacantRate', '%', 1],
+        ['空き家率（2018年）', pref, 'vacantRate2018', '%', 1],
+        ['居住世帯あり住宅数', pref, 'occupied', '戸', 0],
+        ['共同住宅数', pref, 'apartment', '戸', 0],
+        ['1住宅当たり延べ面積', pref, 'floorArea', '㎡', 2],
+        ['1畳当たり家賃（全体）', pref, 'rentTatami', '円', 0],
+        ['1畳当たり家賃（公営借家）', pref, 'rentPublic', '円', 0],
+        ['1畳当たり家賃（UR・公社借家）', pref, 'rentUr', '円', 0],
+        ['1畳当たり家賃（民営借家）', pref, 'rentPrivate', '円', 0],
+        ['住宅地標準価格（2024年）', pref, 'landPrice', '円/㎡', 0],
+        ['住宅地標準価格・対前年変動率', pref, 'landPriceChange', '%', 1],
+        ['新設住宅着工戸数（2025年）', pref, 'starts2025', '戸', 0],
+        ['持ち家比率', detail, 'ownedRate', '%', 1],
+        ['借家比率', detail, 'rentedRate', '%', 1],
+        ['公営の借家数', detail, 'publicRented', '戸', 0],
+        ['UR・公社の借家数', detail, 'urRented', '戸', 0],
+        ['民営借家数', detail, 'privateRented', '戸', 0],
+        ['1970年以前建築の住宅数', detail, 'built1970before', '戸', 0],
+        ['高齢者等用設備のある住宅数', detail, 'elderEquip', '戸', 0],
+        ['最低居住面積水準以上の主世帯割合', detail, 'minStdRate', '%', 1],
+        ['1人当たり畳数', detail, 'tatamiPerPerson', '畳', 2],
+        ['一戸建1住宅当たり敷地面積', detail, 'siteAreaDetached', '㎡', 1],
+      ];
+      const draw = () => {
+        const nameA = selectA.value;
+        const nameB = selectB.value;
+        const rows = metrics.map(([label, data, key, suffix, digits]) => {
+          const index = data.meta.columns.indexOf(key);
+          const rowA = data.rows.find((row) => str(row, 1) === nameA);
+          const rowB = data.rows.find((row) => str(row, 1) === nameB);
+          const valueA = rowA ? num(rowA, index) : null;
+          const valueB = rowB ? num(rowB, index) : null;
+          const diff = valueA !== null && valueB !== null ? valueA - valueB : null;
+          return [label, fmt(valueA, suffix, digits), fmt(valueB, suffix, digits),
+            diff === null ? '未公表' : fmtSigned(diff, suffix, digits)];
+        });
+        const csvBtn = el('button', 'button secondary', '比較結果を出典付きCSVで保存');
+        csvBtn.type = 'button';
+        csvBtn.addEventListener('click', () => {
+          const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+          const lines = [['項目', nameA, nameB, `差（${nameA}－${nameB}、加工値）`, '出典', '取得日'].join(',')];
+          metrics.forEach(([label, data], i) => {
+            const row = rows[i] ?? [];
+            lines.push([label, row[1] ?? '', row[2] ?? '', row[3] ?? '', data.meta.source, data.meta.fetched].map(esc).join(','));
+          });
+          const url = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv' }));
+          const a = document.createElement('a'); a.href = url; a.download = 'housing-prefecture-compare.csv'; a.click(); URL.revokeObjectURL(url);
+        });
+        body.replaceChildren(
+          el('p', 'meta', `${nameA}と${nameB}を比較中。差（${nameA}－${nameB}）は加工値で、どちらかが未公表の項目は差も未公表とします。建築時期は耐震性を示すものではありません。`),
+          csvBtn,
+          makeTable(['項目', nameA, nameB, `差（${nameA}－${nameB}、加工値）`], rows),
+          sourceNote(pref.meta),
+          sourceNote(detail.meta),
+        );
+      };
+      selectA.addEventListener('change', draw);
+      selectB.addEventListener('change', draw);
+      swap.addEventListener('click', () => {
+        const current = selectA.value;
+        selectA.value = selectB.value;
+        selectB.value = current;
+        draw();
+      });
+      draw();
+    })
+    .catch((error: unknown) => body.replaceChildren(errorBox(error)));
+}
+
 function renderRegions(): void {
   const page = el('section', '');
   page.append(el('h1', '', '地域別住宅情報'), notice(),
@@ -1318,6 +1432,7 @@ function route(): void {
   else if (path.startsWith('#/vacant')) categorySearch('空き家検索', '空き家の所有者情報や個人宅の詳細情報は、同意や公開根拠がない限り公開しません。', VACANT, '空き家の種類で検索（例：古民家）', ['市区町村別の空き家率（実データ）を見る', '#/municipalities?sort=vacantRate']);
   else if (path.startsWith('#/public')) categorySearch('公営住宅・公的住宅検索', '募集期間・入居条件・家賃は必ず公式情報と更新日を確認してください。', PUBLIC, '公的住宅の種類で検索（例：UR）', ['公営・UR借家の家賃統計を見る', '#/stats']);
   else if (path.startsWith('#/support')) categorySearch('住宅支援制度検索', '補助金の受給資格は公式情報で確認してください。AIだけで確定しません。', SUPPORT, '支援制度で検索（例：耐震）', ['住宅関連 補助金・助成金（Jグランツ登録分）を検索', '#/subsidies']);
+  else if (path.startsWith('#/compare')) renderCompare(params);
   else if (path.startsWith('#/regions')) renderRegions();
   else if (path.startsWith('#/calculator')) renderCalculator();
   else if (path.startsWith('#/checklist')) renderChecklist();

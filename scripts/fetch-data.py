@@ -21,14 +21,14 @@ import os
 import time
 import urllib.parse
 import urllib.request
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public" / "data"
 CACHE = Path(os.environ.get("HOUSING_DATA_CACHE", "/tmp/housing-data-cache"))
 CACHE.mkdir(parents=True, exist_ok=True)
-TODAY = date.today().isoformat()
+TODAY = datetime.now(timezone(timedelta(hours=9))).date().isoformat()  # 取得日は日本時間で記録する
 UA = {"User-Agent": "japan-housing-network/1.0 (public statistics display)"}
 
 PREFECTURES = [

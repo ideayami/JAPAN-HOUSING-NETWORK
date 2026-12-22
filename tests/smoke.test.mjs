@@ -23,3 +23,11 @@ test('補助金の締切表示とCSV保存がある', () => {
   assert.match(main, /締切まで/);
   assert.match(main, /絞り込み結果を出典付きCSVで保存/);
 });
+test('都道府県比較と市区町村CSV保存がある', () => {
+  assert.match(main, /都道府県比較（住宅統計）/);
+  assert.match(main, /#\/compare/);
+  assert.match(main, /差（\$\{nameA\}－\$\{nameB\}、加工値）/);
+  assert.match(main, /比較結果を出典付きCSVで保存/);
+  assert.match(main, /housing-municipalities\.csv/);
+  assert.doesNotMatch(main, /github/i);
+});
